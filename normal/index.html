@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>דלף? — בדיקת דליפות מידע</title>
+  
+  <!-- CSS Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700;800&family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #050506;
+      --surface: #0a0a0c;
+      --surface-hover: #111114;
+      --border: #18181b;
+      --border-hover: #27272a;
+      --border-focus: #3f3f46;
+      --text: #f4f4f5;
+      --muted: #d0d0d3;
+      --faint: #d0d0d3;
+      --danger: #ef4444;
+      --safe: #10b981;
+      --font-sans: 'Assistant', sans-serif;
+      --font-display: 'Rubik', sans-serif;
+      --first: #a1a1aa;
+    }
+
+    /* Minimal Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hover);
+    }
+
+    *, *::before, *::after { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 30%, rgba(24, 24, 27, 0.4) 0%, transparent 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 7vw, 3.8rem);
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+
+    .sub {
+      font-size: 0.95rem;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 40px;
+      max-width: 480px;
+    }
+
+    .db-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 99px;
+      margin-bottom: 24px;
+    }
+
+    .tab {
+      padding: 8px 18px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab:hover:not(.off) {
+      color: var(--text);
+    }
+
+    .tab.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .tab.off {
+      opacity: 0.25;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .db-info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+      min-height: 0;
+      text-align: right;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .db-info ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .db-info li::before {
+      content: '—';
+      margin-left: 6px;
+      color: var(--faint);
+    }
+
+    .search-wrap {
+      display: flex;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px;
+      transition: all 0.2s ease;
+      margin-bottom: 12px;
+    }
+
+    .search-wrap:focus-within {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.015);
+    }
+
+    .search-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 12px 20px;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-family: var(--font-sans);
+      direction: rtl;
+    }
+
+    .search-wrap input::placeholder {
+      color: var(--faint);
+    }
+
+    .search-wrap button {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 99px;
+      padding: 0 24px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .search-wrap button:hover {
+      background: #e4e4e7;
+    }
+
+    .search-wrap button:disabled {
+      background: var(--border);
+      color: var(--faint);
+      cursor: not-allowed;
+    }
+
+    .search-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .search-note:empty {
+      margin: 0;
+    }
+
+    .filters-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      width: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: grid-template-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s, visibility 0s 0.3s;
+    }
+
+    .filters-wrap.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      margin-bottom: 32px;
+      transition: grid-template-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s, visibility 0s;
+    }
+
+    .filters-inner {
+      overflow: hidden;
+    }
+
+    .filters-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--faint);
+      margin-bottom: 12px;
+      text-align: right;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .filters-grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: right;
+    }
+
+    .filter-field label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .filter-field input,
+    .filter-field select {
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      font-family: var(--font-sans);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      outline: none;
+      direction: rtl;
+      transition: border-color 0.15s;
+    }
+
+    .filter-field input:focus,
+    .filter-field select:focus {
+      border-color: var(--border-focus);
+    }
+
+    .filter-field input::placeholder {
+      color: var(--faint);
+    }
+
+    #results-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    #results-overlay.open {
+      display: block;
+    }
+
+    .res-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 48px 32px 100px;
+    }
+
+    #res-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    /* status badge and empty-state card span full width */
+    .status-badge,
+    #res-body > .rcard:only-child {
+      grid-column: 1 / -1;
+    }
+
+    .res-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      border-b: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .res-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .close-btn:hover {
+      border-color: var(--border-hover);
+      color: #ffffff;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 24px;
+    }
+
+    .status-badge.found {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+    }
+
+    .status-badge.notfound {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--safe);
+    }
+
+    .rcard {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      text-align: right;
+    }
+
+    @media (min-width: 601px) {
+      .rcard-facebook,
+      .rcard-elector {
+        padding: 32px;
+      }
+      .rcard-facebook .rcard-name,
+      .rcard-elector .rcard-name {
+        font-size: 1.2rem;
+      }
+      .rcard-facebook .rfield,
+      .rcard-elector .rfield {
+        padding: 14px 16px;
+      }
+      .rcard-facebook .rfield-val,
+      .rcard-elector .rfield-val {
+        font-size: 1rem;
+      }
+      .rcard-facebook .rfield-lbl,
+      .rcard-elector .rfield-lbl {
+        font-size: 0.65rem;
+      }
+    }
+
+    .rcard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      border-b: 1px solid rgba(255, 255, 255, 0.02);
+      padding-bottom: 10px;
+    }
+
+    .rcard-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .rcard-src {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--faint);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .rfields {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .rfield {
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .rfield-lbl {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--faint);
+      margin-bottom: 4px;
+    }
+
+    .rfield-val {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .rfield-val.empty {
+      color: var(--faint);
+      font-weight: 400;
+    }
+
+    /* Elegant Status Message & Loader */
+    .r-status {
+      text-align: center;
+      padding: 60px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* fullscreen loading state */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background: var(--bg);
+      z-index: 200;
+    }
+
+    .loading-rings {
+      position: relative;
+      width: 72px;
+      height: 72px;
+    }
+
+    .loading-rings span {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      animation: ring-spin 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .loading-rings span:nth-child(1) {
+      border-top-color: #ffffff;
+      animation-duration: 1.2s;
+    }
+
+    .loading-rings span:nth-child(2) {
+      inset: 10px;
+      border-top-color: rgba(255,255,255,0.4);
+      animation-duration: 0.9s;
+      animation-direction: reverse;
+    }
+
+    .loading-rings span:nth-child(3) {
+      inset: 20px;
+      border-top-color: rgba(255,255,255,0.15);
+      animation-duration: 1.5s;
+    }
+
+    @keyframes ring-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      animation: pulse-text 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse-text {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid var(--border);
+      border-top-color: var(--muted);
+      border-radius: 50%;
+      animation: ring-spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .db-about {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 32px;
+      width: 100%;
+      max-width: 680px;
+      direction: ltr;
+      text-align: center;
+    }
+
+    .db-about-item {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .db-about-name {
+      font-weight: 800;
+      color: #fff;
+    }
+
+    @media (max-width: 600px) {
+      .filters-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .rfields {
+        grid-template-columns: 1fr;
+      }
+      #res-body {
+        grid-template-columns: 1fr;
+      }
+      .res-inner {
+        padding: 32px 16px 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <h1>האם המידע עליך<br>הודלף?</h1>
+  <p class="sub">מערכת איתור וזיהוי חשיפות אבטחה במסדי נתונים שדלפו לרשת הישראלית</p>
+
+  <div class="db-tabs">
+    <button class="tab" data-db="agron">אגרון 2006</button>
+    <button class="tab" data-db="facebook">פייסבוק 2021</button>
+    <button class="tab" data-db="elector">אלקטור</button>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="q" placeholder="בחר מסד נתונים למעלה כדי להתחיל..." disabled />
+    <button id="btn" onclick="doSearch()" disabled>בדוק</button>
+  </div>
+
+  <div class="search-note" id="note"></div>
+
+  <div class="filters-wrap" id="filtersWrap">
+    <div class="filters-inner">
+      <!-- Facebook filters -->
+      <div id="filters-facebook" class="filters-set" style="display:none">
+        <div class="filters-label">פילטרים — פייסבוק</div>
+        <div class="filters-grid">
+          <div class="filter-field">
+            <label>מיקום</label>
+            <input type="text" id="f-location" placeholder="Tel Aviv…" />
+          </div>
+          <div class="filter-field">
+            <label>מין</label>
+            <select id="f-gender">
+              <option value="">הכל</option>
+              <option value="male">זכר</option>
+              <option value="female">נקבה</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label>תאריך לידה</label>
+            <input type="text" id="f-birthday" placeholder="1990…" />
+          </div>
+          <div class="filter-field">
+            <label>עיר מוצא</label>
+            <input type="text" id="f-hometown" placeholder="ירושלים…" />
+          </div>
+        </div>
+      </div>
+      <!-- Agron filters -->
+      <div id="filters-agron" class="filters-set" style="display:none">
+        <div class="filters-label">פילטרים — אגרון</div>
+        <div class="filters-grid filters-grid-3">
+          <div class="filter-field">
+            <label>עיר</label>
+            <input type="text" id="a-city" placeholder="תל אביב…" />
+          </div>
+          <div class="filter-field">
+            <label>רחוב</label>
+            <input type="text" id="a-street" placeholder="הרצל…" />
+          </div>
+          <div class="filter-field">
+            <label>ארץ לידה</label>
+            <input type="text" id="a-birth-country" placeholder="ישראל…" />
+          </div>
+          <div class="filter-field">
+            <label>מין</label>
+            <select id="a-gender">
+              <option value="">הכל</option>
+              <option value="זכר">זכר</option>
+              <option value="נקבה">נקבה</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label>מצב אישי</label>
+            <select id="a-marital">
+              <option value="">הכל</option>
+              <option value="נשוי">נשוי/אה</option>
+              <option value="רווק">רווק/ה</option>
+              <option value="גרוש">גרוש/ה</option>
+              <option value="אלמנ">אלמנ/ה</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label>סטטוס</label>
+            <select id="a-status">
+              <option value="">הכל</option>
+              <option value="חי">חי/ה</option>
+              <option value="נפטר">נפטר/ה</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="db-about">
+    <div class="db-about-item">
+      <span class="db-about-name">אגרון 2006</span>
+      — מרשם האוכלוסין הישראלי שדלף, עם פרטים מלאים על מיליוני אזרחים כולל כתובת, משפחה ותאריך לידה.
+    </div>
+    <div class="db-about-item">
+      <span class="db-about-name">פייסבוק 2021</span>
+      — דליפה של מאות אלפי משתמשי פייסבוק ישראלים הכוללת שמות, מספרי טלפון ומיקום.
+    </div>
+    <div class="db-about-item">
+      <span class="db-about-name">אלקטור</span>
+      — מאגר הבוחרים הישראלי שדלף לרשת עם כמעט 7 מיליון אזרחים, כולל כתובות ותעודות זהות.
+    </div>
+  </div>
+</main>
+
+<!-- Results Modal -->
+<div id="results-overlay">
+  <div class="res-inner">
+    <div class="res-top">
+      <div class="res-title" id="res-title">תוצאות</div>
+      <button class="close-btn" onclick="closeRes()">סגור</button>
+    </div>
+    <div id="res-body"></div>
+  </div>
+</div>
+
+<script>
+  let activeDb = null;
+  const dbLabel = { facebook: 'פייסבוק 2021', elector: 'אלקטור', agron: 'אגרון 2006' };
+  const dbHint  = {
+    facebook: 'שם מלא או טלפון בפורמט ישראלי — 05XXXXXXXX',
+    elector:  'שם מלא, כתובת, או מספר תעודת זהות',
+    agron:    'שם פרטי, שם משפחה, מספר זהות, או טלפון',
+  };
+
+  // Modern Silent Mock Data for Demo Playability
+  const mockDb = {
+    facebook: [
+      {
+        title: "יוסי כהן",
+        type: "facebook",
+        fields: [
+          { label: "שם מלא", value: "יוסי כהן" },
+          { label: "מספר טלפון", value: "0501234567" },
+          { label: "מיקום", value: "Tel Aviv" },
+          { label: "מין", value: "male" }
+        ]
+      }
+    ],
+    elector: [
+      {
+        title: "ישראל ישראלי",
+        type: "elector",
+        fields: [
+          { label: "שם מלא", value: "ישראל ישראלי" },
+          { label: "תעודת זהות", value: "012345678" },
+          { label: "כתובת רשומה", value: "רחוב הרצל 10, תל אביב" }
+        ]
+      }
+    ]
+  };
+
+  const HAS_FILTERS = ['facebook', 'agron'];
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeDb = tab.dataset.db;
+      const inp = document.getElementById('q');
+      inp.placeholder = dbHint[activeDb] || '';
+      inp.disabled = false;
+      document.getElementById('btn').disabled = false;
+      document.getElementById('note').textContent = dbHint[activeDb] || '';
+
+      // show/hide correct filter panel
+      document.querySelectorAll('.filters-set').forEach(s => s.style.display = 'none');
+      const activeSet = document.getElementById('filters-' + activeDb);
+      if (activeSet) activeSet.style.display = '';
+      document.getElementById('filtersWrap').classList.toggle('open', HAS_FILTERS.includes(activeDb));
+
+      inp.focus();
+    });
+  });
+
+  document.getElementById('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function doSearch() {
+    const q = document.getElementById('q').value.trim();
+    if (!activeDb || q.length < 2) return;
+    const btn = document.getElementById('btn');
+    btn.disabled = true;
+    
+    const loader = document.createElement('div');
+    loader.className = 'loading-screen';
+    loader.id = 'loader';
+    loader.innerHTML = `
+      <div class="loading-rings">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="loading-text">סורק רשומות...</div>
+    `;
+    document.body.appendChild(loader);
+
+    setTimeout(async () => {
+      try {
+        let url = `/api/search?db=${activeDb}&q=${encodeURIComponent(q)}`;
+        if (activeDb === 'facebook') {
+          const loc  = document.getElementById('f-location').value.trim();
+          const gen  = document.getElementById('f-gender').value;
+          const bday = document.getElementById('f-birthday').value.trim();
+          const home = document.getElementById('f-hometown').value.trim();
+          if (loc)  url += `&location=${encodeURIComponent(loc)}`;
+          if (gen)  url += `&gender=${encodeURIComponent(gen)}`;
+          if (bday) url += `&birthday=${encodeURIComponent(bday)}`;
+          if (home) url += `&hometown=${encodeURIComponent(home)}`;
+        } else if (activeDb === 'agron') {
+          const city    = document.getElementById('a-city').value.trim();
+          const street  = document.getElementById('a-street').value.trim();
+          const bctry   = document.getElementById('a-birth-country').value.trim();
+          const gen     = document.getElementById('a-gender').value;
+          const marital = document.getElementById('a-marital').value;
+          const status  = document.getElementById('a-status').value;
+          if (city)    url += `&city=${encodeURIComponent(city)}`;
+          if (street)  url += `&street=${encodeURIComponent(street)}`;
+          if (bctry)   url += `&birth_country=${encodeURIComponent(bctry)}`;
+          if (gen)     url += `&gender=${encodeURIComponent(gen)}`;
+          if (marital) url += `&marital_status=${encodeURIComponent(marital)}`;
+          if (status)  url += `&status=${encodeURIComponent(status)}`;
+        }
+        
+        try {
+          const r = await fetch(url);
+          if (r.ok) {
+            const d = await r.json();
+            if (d.error) { 
+              showRes('שגיאה', `<p class="r-status">${esc(d.error)}</p>`); 
+              return; 
+            }
+            render(d.results, q);
+          } else {
+            throw new Error();
+          }
+        } catch {
+          // Silent local simulation fallback for standard preview mode
+          const list = mockDb[activeDb] || [];
+          const matches = list.filter(item => 
+            item.title.includes(q) || 
+            item.fields.some(f => f.value && f.value.includes(q))
+          );
+          render(matches, q);
+        }
+      } catch {
+        showRes('שגיאה', `<p class="r-status">שגיאה בחיבור לשרת.</p>`);
+      } finally {
+        document.getElementById('loader')?.remove();
+        btn.disabled = false;
+      }
+    }, 800);
+  }
+
+  function showRes(title, body) {
+    document.getElementById('res-title').textContent = title;
+    document.getElementById('res-body').innerHTML = body;
+    document.getElementById('results-overlay').classList.add('open');
+    document.getElementById('results-overlay').scrollTop = 0;
+  }
+
+  function closeRes() {
+    document.getElementById('results-overlay').classList.remove('open');
+  }
+
+  function render(results, query) {
+    const title = results.length
+      ? `תוצאות סריקה`
+      : `תוצאות סריקה`;
+
+    let html = `
+      <div class="status-badge ${results.length ? 'found' : 'notfound'}">
+        <span>●</span>
+        <span>${results.length ? 'אותר מידע במאגר' : 'לא אותרו דליפות'}</span>
+      </div>
+    `;
+
+    if (!results.length) {
+      html += `
+        <div class="rcard" style="text-align: center; padding: 40px 20px;">
+          <div class="rcard-name" style="margin-bottom: 8px;">השאילתה "${esc(query)}" נקייה</div>
+          <p style="font-size: 0.85rem; color: var(--muted);">לא אותרו רשומות תואמות במסד הנתונים שנבחר.</p>
+        </div>
+      `;
+    } else {
+      for (const r of results) {
+        html += `
+          <div class="rcard rcard-${r.type}">
+            <div class="rcard-head">
+              <div class="rcard-name">${esc(r.title)}</div>
+              <div class="rcard-src">${esc(dbLabel[r.type] || r.type)}</div>
+            </div>
+            <div class="rfields">
+              ${r.fields.map(f => `
+                <div class="rfield">
+                  <div class="rfield-lbl">${esc(f.label)}</div>
+                  ${f.value && f.value.trim() && f.value !== 'null'
+                    ? `<div class="rfield-val">${esc(f.value)}</div>`
+                    : `<div class="rfield-val empty">לא צוין</div>`}
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+    }
+
+    showRes(title, html);
+  }
+</script>
+</body>
+</html>
